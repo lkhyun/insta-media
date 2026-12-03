@@ -1,40 +1,32 @@
+import io
 import json
+import math
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import cairosvg
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 W, H = 1080, 1350
 FONT_DIR = "/usr/share/fonts/opentype/noto/"
+ICON_DIRS = [
+    Path(__file__).resolve().parent / "node_modules/lucide-static/icons",
+    Path("/home/claude/assets/node_modules/lucide-static/icons"),
+]
 KR = 1
-YELLOW = (255, 212, 59)
-RED = (226, 50, 50)
-WHITE = (255, 255, 255)
-GRAY = (190, 190, 196)
 HANDLE = "@issue_share"
+BG = (246, 243, 236)
+INK = (20, 20, 22)
+SUB = (110, 106, 98)
+RED = (214, 40, 40)
+FRAME = (233, 227, 214)
+DOT = (216, 207, 189)
+X = 72
 
 
-def font(weight, size):
-    return ImageFont.truetype(f"{FONT_DIR}NotoSansCJK-{weight}.ttc", size, index=KR)
-
-
-def background(bg_path=None):
-    if bg_path:
-        img = Image.open(bg_path).convert("RGB")
-        scale = max(W / img.width, H / img.height)
-        img = img.resize((int(img.width * scale), int(img.height * scale)))
-        left = (img.width - W) // 2
-        top = (img.height - H) // 2
-        img = img.crop((left, top, left + W, top + H)).filter(ImageFilter.GaussianBlur(18))
-        shade = Image.new("RGB", (W, H), (0, 0, 0))
-        return Image.blend(img, shade, 0.45)
-    img = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(img)
-    for y in range(H):
-        t = y / H
-        c = int(28 - 14 * t)
-        d.line([(0, y), (W, y)], fill=(c, c, c + 6))
-    return img
+def font(family, weight, size):
+    name = "NotoSerifCJK" if family == "Serif" else "NotoSansCJK"
+    return ImageFont.truetype(f"{FONT_DIR}{name}-{weight}.ttc", size, index=KR)
 
 
 def wrap(draw, text, fnt, max_w):
@@ -56,83 +48,147 @@ def wrap(draw, text, fnt, max_w):
     return lines
 
 
-def shadow_text(draw, xy, text, fnt, fill, anchor="mm"):
-    x, y = xy
-    for dx, dy in ((3, 3), (2, 2)):
-        draw.text((x + dx, y + dy), text, font=fnt, fill=(0, 0, 0), anchor=anchor)
-    draw.text(xy, text, font=fnt, fill=fill, anchor=anchor)
+def icon_image(name, size, color, stroke=1.4):
+    for d in ICON_DIRS:
+        p = d / f"{name}.svg"
+        if p.exists():
+            svg = p.read_text()
+            break
+    else:
+        raise FileNotFoundError(name)
+    hexc = "#%02x%02x%02x" % color
+    svg = svg.replace('stroke="currentColor"', f'stroke="{hexc}"')
+    svg = svg.replace('stroke-width="2"', f'stroke-width="{stroke}"')
+    png = cairosvg.svg2png(bytestring=svg.encode(), output_width=size, output_height=size)
+    return Image.open(io.BytesIO(png)).convert("RGBA")
 
 
-def footer(draw):
-    draw.text((W - 48, H - 48), HANDLE, font=font("Medium", 30), fill=(160, 160, 166), anchor="rs")
+def halftone(d, box):
+    x0, y0, x1, y1 = box
+    step = 22
+    for yy in range(y0 + step // 2, y1, step):
+        for xx in range(x0 + step // 2, x1, step):
+            t = ((xx - x0) / (x1 - x0) + (y1 - yy) / (y1 - y0)) / 2
+            r = 1 + 6 * max(0.0, t - 0.25)
+            d.ellipse([xx - r, yy - r, xx + r, yy + r], fill=DOT)
 
 
-def cover(spec):
-    img = background(spec.get("bg"))
+def photo_in(img, path, box):
+    x0, y0, x1, y1 = box
+    ph = Image.open(path).convert("L")
+    ph = ImageOps.fit(ph, (x1 - x0, y1 - y0))
+    ph = ImageOps.autocontrast(ph, cutoff=1)
+    ph = ImageOps.colorize(ph, black=(34, 30, 26), white=(244, 238, 226))
+    img.paste(ph, (x0, y0))
+
+
+def visual(img, d, spec, box, icon_size):
+    x0, y0, x1, y1 = box
+    if spec.get("image"):
+        photo_in(img, spec["image"], box)
+    else:
+        d.rectangle(box, fill=FRAME)
+        halftone(d, box)
+        if spec.get("icon"):
+            cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+            r = int(icon_size * 0.42)
+            d.ellipse([cx + r * 0.15 - r, cy - r * 0.1 - r, cx + r * 0.15 + r, cy - r * 0.1 + r], fill=RED)
+            ic = icon_image(spec["icon"], icon_size, INK)
+            img.paste(ic, (cx - icon_size // 2, cy - icon_size // 2), ic)
+    d.rectangle(box, outline=INK, width=3)
+    if spec.get("credit"):
+        d.text((x1, y1 + 14), spec["credit"], font=font("Sans", "Regular", 24), fill=SUB, anchor="ra")
+
+
+def masthead(d, date, page=None, total=None):
+    d.text((X, 72), "ISSUE SHARE", font=font("Sans", "Black", 34), fill=INK)
+    right = date if page is None else f"{date}  ·  {page:02d}/{total:02d}"
+    d.text((W - X, 72), right, font=font("Sans", "Medium", 30), fill=SUB, anchor="ra")
+    d.rectangle([X, 128, W - X, 133], fill=INK)
+    d.rectangle([X, 141, W - X, 142], fill=INK)
+
+
+def foot(d):
+    d.rectangle([X, H - 120, W - X, H - 119], fill=INK)
+    d.text((X, H - 72), HANDLE, font=font("Sans", "Bold", 30), fill=INK, anchor="ls")
+    d.text((W - X, H - 72), "오늘의 이슈, 사실만", font=font("Sans", "Medium", 30), fill=SUB, anchor="rs")
+
+
+def cover(spec, date):
+    img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    big = font("Black", 92)
-    label = font("Black", 54)
-    lines = spec["lines"]
-    line_h = 132
-    total = 110 + line_h * len(lines)
-    y = (H - total) // 2
-    lw = d.textlength(spec["label"], font=label)
-    d.rounded_rectangle([(W - lw) / 2 - 24, y - 8, (W + lw) / 2 + 24, y + 78], 10, fill=(0, 0, 0))
-    d.text((W / 2, y + 35), spec["label"], font=label, fill=YELLOW, anchor="mm")
-    y += 110 + line_h // 2
-    for line in lines:
-        shadow_text(d, (W / 2, y), line, big, WHITE)
-        y += line_h
-    footer(d)
+    masthead(d, date)
+    visual(img, d, spec, (X, 180, W - X, 640), 300)
+    y = 690
+    lab = font("Sans", "Bold", 38)
+    d.ellipse([X, y + 8, X + 24, y + 32], fill=RED)
+    d.text((X + 40, y + 20), spec["label"], font=lab, fill=INK, anchor="lm")
+    y += 80
+    big = font("Serif", "Black", 96)
+    for line in spec["lines"]:
+        d.text((X, y), line, font=big, fill=INK)
+        y += 124
+    d.text((W - X, H - 160), "넘겨서 보기 →", font=font("Sans", "Bold", 32), fill=INK, anchor="rs")
+    if spec.get("sub"):
+        d.text((X, H - 160), spec["sub"], font=font("Sans", "Medium", 34), fill=SUB, anchor="ls")
+    foot(d)
     return img
 
 
-def content(spec, page, total):
-    img = background(spec.get("bg"))
+def content(spec, date, page, total):
+    img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
-    x = 80
-    y = 110
-    tag = font("Bold", 34)
-    d.text((x, y), spec.get("tag", ""), font=tag, fill=GRAY)
-    d.text((W - 80, y), f"{page}/{total}", font=tag, fill=GRAY, anchor="ra")
-    y += 80
-    title = font("Black", 68)
-    for line in wrap(d, spec["title"], title, W - 2 * x - 40):
-        tw = d.textlength(line, font=title)
-        d.rectangle([x - 12, y, x + tw + 12, y + 92], fill=RED)
-        d.text((x, y + 46), line, font=title, fill=WHITE, anchor="lm")
-        y += 108
-    y += 40
-    body = font("Medium", 44)
+    masthead(d, date, page, total)
+    y = 190
+    if spec.get("icon") or spec.get("image"):
+        visual(img, d, spec, (X, y, W - X, y + 300), 220)
+        y += 340
+    else:
+        y += 20
+    d.text((X, y), spec.get("tag", ""), font=font("Sans", "Bold", 36), fill=RED)
+    y += 66
+    title = font("Serif", "Black", 70)
+    for line in wrap(d, spec["title"], title, W - 2 * X):
+        d.text((X, y), line, font=title, fill=INK)
+        y += 96
+    y += 20
+    d.rectangle([X, y, W - X, y + 2], fill=INK)
+    y += 44
+    body = font("Sans", "Medium", 42)
+    num = font("Sans", "Black", 42)
+    n = 0
     for item in spec["body"]:
         bullet = item.startswith("- ")
         text = item[2:] if bullet else item
-        indent = 44 if bullet else 0
-        wrapped = wrap(d, text, body, W - 2 * x - indent)
-        for i, line in enumerate(wrapped):
-            if bullet and i == 0:
-                d.text((x, y), "·", font=body, fill=YELLOW)
-            d.text((x + indent, y), line, font=body, fill=WHITE)
-            y += 66
-        y += 22
+        indent = 72 if bullet else 0
+        if bullet:
+            n += 1
+            d.text((X, y), f"{n:02d}", font=num, fill=RED)
+        for line in wrap(d, text, body, W - 2 * X - indent):
+            d.text((X + indent, y), line, font=body, fill=INK)
+            y += 62
+        y += 26
+    if y > H - 180:
+        print(f"WARNING overflow page {page}: {y}", file=sys.stderr)
     if spec.get("note"):
-        note = font("Bold", 40)
-        nh = 0
-        for line in reversed(wrap(d, spec["note"], note, W - 2 * x)):
-            d.text((x, H - 130 - nh), line, font=note, fill=YELLOW, anchor="ls")
-            nh += 56
-    footer(d)
+        d.text((X, H - 150), spec["note"], font=font("Sans", "Bold", 32), fill=SUB, anchor="ls")
+    foot(d)
     return img
 
 
 def main():
-    spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    spec_path = Path(sys.argv[1])
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
     out = Path(sys.argv[2])
+    date = spec.get("date", "")
+    for s in spec["slides"]:
+        if s.get("image") and not Path(s["image"]).is_absolute():
+            s["image"] = str(spec_path.parent / s["image"])
     out.mkdir(parents=True, exist_ok=True)
     slides = spec["slides"]
     total = len(slides)
     for i, s in enumerate(slides, 1):
-        img = cover(s) if s["type"] == "cover" else content(s, i, total)
+        img = cover(s, date) if s["type"] == "cover" else content(s, date, i, total)
         path = out / f"{i:02d}.jpg"
         img.save(path, "JPEG", quality=90, optimize=True)
         print(path)
