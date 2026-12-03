@@ -76,7 +76,7 @@ def halftone(d, box):
 def photo_in(img, path, box):
     x0, y0, x1, y1 = box
     ph = Image.open(path).convert("L")
-    ph = ImageOps.fit(ph, (x1 - x0, y1 - y0))
+    ph = ImageOps.fit(ph, (x1 - x0, y1 - y0), centering=(0.5, 0.25))
     ph = ImageOps.autocontrast(ph, cutoff=1)
     ph = ImageOps.colorize(ph, black=(34, 30, 26), white=(244, 238, 226))
     img.paste(ph, (x0, y0))
@@ -168,7 +168,7 @@ def content(spec, date, page, total):
             d.text((X + indent, y), line, font=body, fill=INK)
             y += 62
         y += 26
-    if y > H - 180:
+    if y > H - 150:
         print(f"WARNING overflow page {page}: {y}", file=sys.stderr)
     if spec.get("note"):
         d.text((X, H - 150), spec["note"], font=font("Sans", "Bold", 32), fill=SUB, anchor="ls")
