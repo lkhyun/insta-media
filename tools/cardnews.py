@@ -176,6 +176,45 @@ def content(spec, date, page, total):
     return img
 
 
+def versus(spec, date, page, total):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    masthead(d, date, page, total)
+    y = 210
+    d.text((X, y), spec.get("tag", ""), font=font("Sans", "Bold", 36), fill=RED)
+    y += 66
+    title = font("Serif", "Black", 66)
+    for line in wrap(d, spec["title"], title, W - 2 * X):
+        d.text((X, y), line, font=title, fill=INK)
+        y += 90
+    y += 24
+    gap = 36
+    col_w = (W - 2 * X - gap) // 2
+    top = y
+    bottom = H - 190
+    body = font("Sans", "Medium", 36)
+    head = font("Sans", "Black", 38)
+    for i, side in enumerate(spec["sides"]):
+        x0 = X + i * (col_w + gap)
+        d.rectangle([x0, top, x0 + col_w, bottom], outline=INK, width=3)
+        d.rectangle([x0, top, x0 + col_w, top + 78], fill=INK)
+        d.text((x0 + col_w / 2, top + 39), side["label"], font=head, fill=BG, anchor="mm")
+        yy = top + 110
+        for item in side["points"]:
+            lines = wrap(d, item, body, col_w - 60)
+            d.text((x0 + 22, yy), "·", font=body, fill=RED)
+            for line in lines:
+                d.text((x0 + 46, yy), line, font=body, fill=INK)
+                yy += 54
+            yy += 22
+        if yy > bottom - 10:
+            print(f"WARNING overflow page {page} column {i + 1}: {yy}", file=sys.stderr)
+    if spec.get("note"):
+        d.text((X, H - 150), spec["note"], font=font("Sans", "Bold", 30), fill=SUB, anchor="ls")
+    foot(d)
+    return img
+
+
 def main():
     spec_path = Path(sys.argv[1])
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -188,7 +227,12 @@ def main():
     slides = spec["slides"]
     total = len(slides)
     for i, s in enumerate(slides, 1):
-        img = cover(s, date) if s["type"] == "cover" else content(s, date, i, total)
+        if s["type"] == "cover":
+            img = cover(s, date)
+        elif s["type"] == "versus":
+            img = versus(s, date, i, total)
+        else:
+            img = content(s, date, i, total)
         path = out / f"{i:02d}.jpg"
         img.save(path, "JPEG", quality=90, optimize=True)
         print(path)
