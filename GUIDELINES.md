@@ -33,7 +33,16 @@
 - 허용: 위키미디어 커먼즈 퍼블릭 도메인·CC0·CC BY (CC BY-SA 금지). 정책브리핑 www.korea.kr 의 부처 직접 촬영 공공누리 제1유형(언론 공동취재단 사진 제외).
 - 커먼즈: API(https://commons.wikimedia.org/w/api.php, generator=search, prop=imageinfo, iiprop=url|size|extmetadata)로 라이선스·작가 확인. 다운로드는 1280px 썸네일(https://upload.wikimedia.org/wikipedia/commons/thumb/<a>/<ab>/<파일명>/1280px-<파일명>), User-Agent "issue-share-bot/0.1 (lkhyun@users.noreply.github.com)". 429면 몇 초 쉬고 재시도.
 - credit: "사진: 작가 / 라이선스". 사건과 무관한 일반 장면이면 앞에 "자료사진 ·".
-- 사건과 무관한 실제 장소·인물을 당사자처럼 보이게 쓰지 않는다. 맞는 사진이 없으면 아이콘(lucide).
+- 사건과 무관한 실제 장소·인물을 당사자처럼 보이게 쓰지 않는다.
+- 맞는 사진이 없으면 AI 생성 이미지 또는 아이콘(lucide)을 쓴다.
+
+## AI 생성 이미지
+- 언제: 쓸 만한 자유 라이선스 사진이 없을 때, 이해를 돕는 상징적·일반적 장면이 필요할 때만.
+- 금지: 실존 인물(공인 포함)의 얼굴·모습, 실제 사건 현장을 재현한 장면(사고·시위·범죄·재난 등 "그날 그곳"처럼 보이는 것), 실제 기업 로고·브랜드·상품, 실제 건물을 특정할 수 있는 장면, 이미지 안의 글자. 사진처럼 보여서 실제 기록으로 오해될 수 있는 장면은 피하고 사물·공간·추상 위주로 만든다.
+- 예: 학습지 논란 → 빈 교실 책상과 종이, 금리 이슈 → 계산기와 그래프 종이, 법안 통과 → 의사봉과 서류(실제 국회 아님).
+- 제작: `pip install --break-system-packages -q torch --index-url https://download.pytorch.org/whl/cpu && pip install --break-system-packages -q diffusers transformers accelerate safetensors` 후 `python3 tools/aiimage.py "<영문 프롬프트>" src/ai.png [seed]` (모델 stabilityai/sd-turbo, 1장 약 1분). Read로 결과를 확인하고 사람 얼굴·글자·로고가 생기면 seed를 바꿔 다시 만든다.
+- 라이선스: Stability AI Community License(연 매출 100만 달러 미만 무료 상업 이용). 매출이 그 이상이 되면 사용자에게 알린다.
+- 표기: 슬라이드 credit은 반드시 "AI 생성 이미지 · 실제 사건과 무관". 캡션 사진 출처 줄에 "📷 AI 생성 이미지(실제 사건과 무관)". 게시할 때 is_ai_generated=true 로 인스타 AI 라벨을 붙인다.
 
 ## 제작
 1. `cd tools && npm i`
@@ -48,6 +57,6 @@
 
 ## 게시
 - 게시는 사용자가 그 세션에서 "올려"라고 답한 뒤에만 한다.
-- 릴스: Windsor.ai execute_action(connector "instagram", action "create_video_post", account "17841470850060491", params video_url, cover_url, share_to_feed=true, caption).
-- 카드뉴스: create_carousel_post(image_urls 순서대로).
+- 릴스: Windsor.ai execute_action(connector "instagram", action "create_video_post", account "17841470850060491", params video_url, cover_url, share_to_feed=true, caption). AI 생성 이미지를 쓴 게시물은 is_ai_generated=true 를 함께 넣는다(게시할 때만 붙일 수 있음).
+- 카드뉴스: create_carousel_post(image_urls 순서대로, AI 이미지면 is_ai_generated=true).
 - 성과 조회: get_data(connector "instagram", fields media_id, media_caption, media_permalink, media_views, media_reach, media_like_count, media_comments_count, media_saved, media_shares, date_preset "last_7dT"). 체험판은 최근 30일만.
