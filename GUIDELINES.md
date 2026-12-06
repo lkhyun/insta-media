@@ -48,7 +48,7 @@
 1. `cd tools && npm i`
 2. spec.json 작성: 최상위 "date": "YYYY.MM.DD", 표지 1장(type cover, image+credit 또는 icon, label, lines 2~3줄·줄당 9자 안팎, sub) + 본문 4~6장. 형식은 tools/example_spec.json, tools/example_versus.json 참고. 마지막 카드 note에 출처.
 3. `python3 tools/cardnews.py spec.json out/` — WARNING overflow가 나오면 내용을 줄인다. 미리보기를 열어 겹침·넘침 확인.
-4. 릴스: `python3 tools/reel.py out reel.mp4 3.0 4.5` (versus 카드가 있으면 마지막 인자 5.0). reel_work/f01.png → reel_cover.jpg(JPEG). 중간 프레임 하나를 뽑아 확인.
+4. 릴스: `python3 tools/reel.py out reel.mp4 3.0 7.0` (versus 카드가 있으면 마지막 인자 8.0). 본문 카드는 끝까지 읽을 시간이 있어야 한다(4.5초는 너무 빨랐음). reel_work/f01.png → reel_cover.jpg(JPEG). 중간 프레임 하나를 뽑아 확인.
 5. out/*.jpg, reel.mp4, reel_cover.jpg 를 YYYY-MM-DD-슬러그/ 폴더에 넣는다(원본 사진은 커밋하지 않음). commit 메시지 끝에 "Co-Authored-By: Claude <noreply@anthropic.com>". `git -c push.negotiate=true push origin main`.
 6. 1~2분 뒤 https://lkhyun.github.io/insta-media/<폴더>/<파일> 이 200인지 확인.
 

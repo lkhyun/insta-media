@@ -81,7 +81,7 @@ def main():
     cards_dir = Path(sys.argv[1])
     out = Path(sys.argv[2])
     first = float(sys.argv[3]) if len(sys.argv) > 3 else 3.0
-    rest = float(sys.argv[4]) if len(sys.argv) > 4 else 4.5
+    rest = float(sys.argv[4]) if len(sys.argv) > 4 else 7.0
     cards = sorted(cards_dir.glob("*.jpg"))
     work = out.parent / "reel_work"
     work.mkdir(parents=True, exist_ok=True)
