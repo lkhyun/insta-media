@@ -50,7 +50,7 @@ def music(path, seconds):
     ]
     bar = 4.0
     n = int(SR * seconds)
-    out = np.zeros(n + SR * 4)
+    out = np.zeros(n + SR * 8)
     b = 0
     while b * bar < seconds:
         start = int(b * bar * SR)
