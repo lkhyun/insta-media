@@ -56,7 +56,7 @@
 🚨(정치는 📌) 제목 → 사실 요약 2~3문단(담백한 ~습니다체, 다툼 있는 사안은 양측 같은 분량) → 📌 짚어볼 것/보는 포인트 → 📌 출처(1차 자료·매체) → 📷 사진 출처 → 댓글 유도 질문 → 🚀 "매일 아침 뉴스 하나, 팔로우하고 받아보세요" 류 → 해시태그 6~9개(#오늘의뉴스 포함, 아침 게시물은 #아침뉴스).
 
 ## 게시
-- 게시는 사용자가 그 세션에서 "올려"라고 답한 뒤에만 한다.
+- 게시는 사용자가 그 세션에서 "올려"라고 답한 뒤에만 한다. "ㄱㄱ", "고", "고고"처럼 게시하라는 뜻이 분명한 짧은 답도 "올려"와 같이 본다.
 - 릴스: Windsor.ai execute_action(connector "instagram", action "create_video_post", account "17841470850060491", params video_url, cover_url, share_to_feed=true, caption). AI 생성 이미지를 쓴 게시물은 is_ai_generated=true 를 함께 넣는다(게시할 때만 붙일 수 있음).
 - 카드뉴스: create_carousel_post(image_urls 순서대로, AI 이미지면 is_ai_generated=true).
 - 성과 조회: get_data(connector "instagram", fields media_id, media_caption, media_permalink, media_views, media_reach, media_like_count, media_comments_count, media_saved, media_shares, date_preset "last_7dT"). 체험판은 최근 30일만.
