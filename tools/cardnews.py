@@ -215,6 +215,98 @@ def versus(spec, date, page, total):
     return img
 
 
+def twist(spec, date, page, total):
+    bg, ink, sub = INK, BG, (170, 165, 155)
+    img = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(img)
+    d.text((X, 72), "ISSUE SHARE", font=font("Sans", "Black", 34), fill=ink)
+    d.text((W - X, 72), f"{date}  ·  {page:02d}/{total:02d}", font=font("Sans", "Medium", 30), fill=sub, anchor="ra")
+    d.rectangle([X, 128, W - X, 133], fill=ink)
+    d.rectangle([X, 141, W - X, 142], fill=ink)
+    y = 230
+    tag = spec.get("tag", "반전 포인트")
+    tf = font("Sans", "Black", 40)
+    tw = d.textlength(tag, font=tf)
+    d.rectangle([X, y, X + tw + 40, y + 70], fill=RED)
+    d.text((X + 20, y + 35), tag, font=tf, fill=(255, 255, 255), anchor="lm")
+    y += 120
+    if spec.get("lead"):
+        for line in wrap(d, spec["lead"], font("Sans", "Medium", 40), W - 2 * X):
+            d.text((X, y), line, font=font("Sans", "Medium", 40), fill=sub)
+            y += 58
+        y += 20
+    title = font("Serif", "Black", 80)
+    for line in wrap(d, spec["title"], title, W - 2 * X):
+        d.text((X, y), line, font=title, fill=ink)
+        y += 108
+    y += 30
+    d.rectangle([X, y, X + 160, y + 8], fill=RED)
+    y += 60
+    body = font("Sans", "Medium", 42)
+    for item in spec.get("body", []):
+        text = item[2:] if item.startswith("- ") else item
+        d.text((X, y), "—", font=body, fill=RED)
+        for line in wrap(d, text, body, W - 2 * X - 72):
+            d.text((X + 72, y), line, font=body, fill=ink)
+            y += 62
+        y += 26
+    if y > H - 150:
+        print(f"WARNING overflow page {page}: {y}", file=sys.stderr)
+    if spec.get("note"):
+        d.text((X, H - 150), spec["note"], font=font("Sans", "Bold", 30), fill=sub, anchor="ls")
+    d.rectangle([X, H - 120, W - X, H - 119], fill=ink)
+    d.text((X, H - 72), HANDLE, font=font("Sans", "Bold", 30), fill=ink, anchor="ls")
+    d.text((W - X, H - 72), "오늘의 이슈, 사실만", font=font("Sans", "Medium", 30), fill=sub, anchor="rs")
+    return img
+
+
+def mirror(spec, date, page, total):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    masthead(d, date, page, total)
+    y = 200
+    d.text((X, y), spec.get("tag", "처음 질문의 답"), font=font("Sans", "Bold", 36), fill=RED)
+    y += 70
+    q = font("Serif", "Bold", 46)
+    qlines = wrap(d, "“" + spec["question"] + "”", q, W - 2 * X - 40)
+    qh = len(qlines) * 64 + 40
+    d.rectangle([X, y, X + 8, y + qh], fill=SUB)
+    yy = y + 20
+    for line in qlines:
+        d.text((X + 40, yy), line, font=q, fill=SUB)
+        yy += 64
+    y += qh + 50
+    title = font("Serif", "Black", 72)
+    for line in wrap(d, spec["answer"], title, W - 2 * X):
+        d.text((X, y), line, font=title, fill=INK)
+        y += 98
+    y += 20
+    body = font("Sans", "Medium", 40)
+    for item in spec.get("body", []):
+        text = item[2:] if item.startswith("- ") else item
+        d.text((X, y), "·", font=body, fill=RED)
+        for line in wrap(d, text, body, W - 2 * X - 40):
+            d.text((X + 40, y), line, font=body, fill=INK)
+            y += 58
+        y += 18
+    if spec.get("next"):
+        box_top = max(y + 30, H - 420)
+        d.rectangle([X, box_top, W - X, H - 190], outline=INK, width=3)
+        d.text((X + 30, box_top + 30), spec.get("next_label", "다음 체크포인트"), font=font("Sans", "Black", 34), fill=RED)
+        ny = box_top + 90
+        for line in wrap(d, spec["next"], font("Sans", "Bold", 38), W - 2 * X - 60):
+            d.text((X + 30, ny), line, font=font("Sans", "Bold", 38), fill=INK)
+            ny += 54
+        if ny > H - 200:
+            print(f"WARNING overflow page {page} next box: {ny}", file=sys.stderr)
+    elif y > H - 150:
+        print(f"WARNING overflow page {page}: {y}", file=sys.stderr)
+    if spec.get("note"):
+        d.text((X, H - 150), spec["note"], font=font("Sans", "Bold", 30), fill=SUB, anchor="ls")
+    foot(d)
+    return img
+
+
 def main():
     spec_path = Path(sys.argv[1])
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -231,6 +323,10 @@ def main():
             img = cover(s, date)
         elif s["type"] == "versus":
             img = versus(s, date, i, total)
+        elif s["type"] == "twist":
+            img = twist(s, date, i, total)
+        elif s["type"] == "mirror":
+            img = mirror(s, date, i, total)
         else:
             img = content(s, date, i, total)
         path = out / f"{i:02d}.jpg"

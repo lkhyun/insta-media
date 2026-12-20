@@ -99,7 +99,12 @@ def main():
         cmd += ["-loop", "1", "-t", f"{dsec}", "-i", str(p)]
     cmd += ["-i", str(work / "bgm.wav")]
     chains = []
-    for i in range(len(frames)):
+    n0 = int(durs[0] * 30)
+    chains.append(
+        f"[0:v]fps=30,scale=2160:3840,zoompan=z='1.15-0.15*min(on/{n0 * 0.6:.0f},1)':d=1"
+        f":x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=1080x1920:fps=30,format=yuv420p,setsar=1[v0]"
+    )
+    for i in range(1, len(frames)):
         chains.append(f"[{i}:v]fps=30,format=yuv420p,setsar=1[v{i}]")
     prev = "v0"
     offset = 0.0

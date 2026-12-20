@@ -44,9 +44,22 @@
 - 라이선스: Stability AI Community License(연 매출 100만 달러 미만 무료 상업 이용). 매출이 그 이상이 되면 사용자에게 알린다.
 - 표기: 슬라이드 credit은 반드시 "AI 생성 이미지 · 실제 사건과 무관". 캡션 사진 출처 줄에 "📷 AI 생성 이미지(실제 사건과 무관)". 게시할 때 is_ai_generated=true 로 인스타 AI 라벨을 붙인다.
 
+## 스토리 구조 (사실 안에서만)
+목표: 첫 1~3초에 멈추게 하고, 끝까지 넘기게 하고, 다음 게시물을 기다리게 한다. 모든 장치는 확인된 사실로만 만든다. 사실이 없으면 그 장치는 쓰지 않는다.
+
+- 인지충돌(표지): 사람들이 당연하게 생각하는 것과 실제 사실이 어긋나는 지점을 표지 질문으로 쓴다. 예: "종주국은 한국, 등재는 북한?", "집 한 채인데 세금이 오른다?". 질문의 전제가 사실이어야 하고, 답이 게시물 안에 있어야 한다.
+- 비주얼 훅(첫 3초): 릴스 첫 장면은 표지가 크게 시작해 줌아웃된다(reel.py가 자동 처리). 표지 lines는 2줄, 줄당 9자 안팎으로 짧게. 가장 강한 실제 숫자·단어를 lines에 넣는다.
+- 호기심 갭(표지 sub): 답이 몇 번째 장에 있는지 알려준다. 예: "왜 이렇게 됐는지, 5장에 답이 있어요". 약속한 장에 실제로 답이 있어야 한다.
+- 반전(type "twist" 카드, 문제 해결 지점): 앞 장까지의 인상을 바꾸는 실제 사실(법 조문, 통계, 공식 해명, 오해를 푸는 맥락)이 있을 때만 쓴다. lead에 독자가 품었을 의문, title에 그 의문을 뒤집는 사실. 없으면 일반 content 카드로 간다.
+- 카타르시스 + 미러링(type "mirror" 마지막 카드): question에 표지 질문을 그대로 다시 쓰고, answer에 한 문장 답. body는 0~1줄.
+- 클리프행어(mirror 카드 next): 날짜가 정해졌거나 공식 예고된 다음 절차만 쓴다(본회의 날짜, 선고일, 시행일, 발표 예정일). 확정된 일정이 없으면 "아직 일정 미정"이라고 쓰거나 next를 뺀다. 추측·전망 금지.
+- 금지: 답이 없는 낚시 질문, 반전을 만들려고 핵심 사실을 앞에서 숨겨 오해를 유도하는 것, "충격", "경악" 같은 감정어, 확정되지 않은 일을 확정처럼 쓰는 것.
+- 정치 이슈: 훅과 반전이 한쪽 진영에 유리한 서사가 되면 안 된다. 절차·숫자·조문으로 훅을 만들고, 반전 카드는 "흔한 오해 vs 실제 조문"처럼 사실 확인용으로만 쓴다. versus 카드와 함께 쓸 때도 양측 분량은 같게.
+- 권장 순서(5~6장): 표지(인지충돌+호기심 갭) → 무슨 일이야 → 배경/원인 → (versus) → 반전 → 미러(답+다음 체크포인트).
+
 ## 제작
 1. `cd tools && npm i`
-2. spec.json 작성: 최상위 "date": "YYYY.MM.DD", 표지 1장(type cover, image+credit 또는 icon, label, lines 2~3줄·줄당 9자 안팎, sub) + 본문 4~6장. 형식은 tools/example_spec.json, tools/example_versus.json 참고. 마지막 카드 note에 출처.
+2. spec.json 작성: 최상위 "date": "YYYY.MM.DD", 표지 1장(type cover, image+credit 또는 icon, label, lines 2~3줄·줄당 9자 안팎, sub) + 본문 4~6장. 형식은 tools/example_spec.json, tools/example_versus.json, tools/example_story.json(twist·mirror 포함) 참고. 마지막 카드 note에 출처.
 3. `python3 tools/cardnews.py spec.json out/` — WARNING overflow가 나오면 내용을 줄인다. 미리보기를 열어 겹침·넘침 확인.
 4. 릴스: `python3 tools/reel.py out reel.mp4 3.0 7.0` (versus 카드가 있으면 마지막 인자 8.0). 본문 카드는 끝까지 읽을 시간이 있어야 한다(4.5초는 너무 빨랐음). reel_work/f01.png → reel_cover.jpg(JPEG). 중간 프레임 하나를 뽑아 확인.
 5. out/*.jpg, reel.mp4, reel_cover.jpg 를 YYYY-MM-DD-슬러그/ 폴더에 넣는다(원본 사진은 커밋하지 않음). commit 메시지 끝에 "Co-Authored-By: Claude <noreply@anthropic.com>". `git -c push.negotiate=true push origin main`.
