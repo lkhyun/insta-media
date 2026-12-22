@@ -76,6 +76,7 @@
 - 제작: tools/anim/example_scenes.js 형식으로 work/scenes.js 를 새로 쓴다(DATE, 장면별 초 D, 장면 함수 scenes. 그림 도구는 tools/anim/lib.js). 예시 장면을 글자만 바꿔 재사용하지 말고 이슈에 맞는 그림을 새로 그린다.
 - 화면 안전 영역: 좌우 70px 안쪽, 세로 380~1520(인스타 버튼·설명글에 가리지 않게).
 - `python3 tools/anim_reel.py sheet work/scenes.js work/sheet.jpg` 로 장면별 미리보기를 만들어 겹침·넘침을 확인한 뒤 `python3 tools/anim_reel.py work/scenes.js work/reel.mp4` 로 뽑는다. 표지 reel_cover.jpg 는 2.6초 화면으로 자동 생성되고, 마지막 인자로 초를 바꿀 수 있다.
+- 게시 전 대조: 영상·카드 속 안내 문구("○○은 설명글에", "N장에 답이 있어요" 등)가 가리키는 내용이 캡션·카드에 실제로 있는지 하나씩 확인한다. 캡션에서 내용을 빼면 영상 문구도 함께 고친다.
 - work/ 는 커밋하지 않는다.
 
 ## 캡션
