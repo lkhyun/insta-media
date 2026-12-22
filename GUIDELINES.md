@@ -85,4 +85,5 @@
 - 게시는 사용자가 그 세션에서 "올려"라고 답한 뒤에만 한다. "ㄱㄱ", "고", "고고"처럼 게시하라는 뜻이 분명한 짧은 답도 "올려"와 같이 본다.
 - 릴스: Windsor.ai execute_action(connector "instagram", action "create_video_post", account "17841470850060491", params video_url, cover_url, share_to_feed=true, caption). AI 생성 이미지를 쓴 게시물은 is_ai_generated=true 를 함께 넣는다(게시할 때만 붙일 수 있음).
 - 카드뉴스: create_carousel_post(image_urls 순서대로, AI 이미지면 is_ai_generated=true).
+- 삭제: 이 계정은 Instagram Login 연결이라 delete_media 가 실패한다(2026-12-22 확인). 삭제가 필요하면 사용자에게 인스타 앱에서 지워달라고 링크와 함께 요청한다. 교체할 때는 삭제가 끝난 뒤 새로 올린다.
 - 성과 조회: get_data(connector "instagram", fields media_id, media_caption, media_permalink, media_views, media_reach, media_like_count, media_comments_count, media_saved, media_shares, date_preset "last_7dT"). 체험판은 최근 30일만.
