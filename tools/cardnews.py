@@ -100,6 +100,17 @@ def visual(img, d, spec, box, icon_size):
         d.text((x1, y1 + 14), spec["credit"], font=font("Sans", "Regular", 24), fill=SUB, anchor="ra")
 
 
+MASCOT_DIR = Path(__file__).resolve().parent / "mascot"
+
+
+def mascot(img, mood, x, y, size):
+    p = MASCOT_DIR / f"lensbot_{mood}.png"
+    if not p.exists():
+        return
+    m = Image.open(p).convert("RGBA").resize((size, size), Image.LANCZOS)
+    img.paste(m, (int(x), int(y)), m)
+
+
 def masthead(d, date, page=None, total=None):
     d.text((X, 72), "ISSUE SHARE", font=font("Sans", "Black", 34), fill=INK)
     right = date if page is None else f"{date}  ·  {page:02d}/{total:02d}"
@@ -131,6 +142,7 @@ def cover(spec, date):
     d.text((W - X, H - 160), "넘겨서 보기 →", font=font("Sans", "Bold", 32), fill=INK, anchor="rs")
     if spec.get("sub"):
         d.text((X, H - 160), spec["sub"], font=font("Sans", "Medium", 34), fill=SUB, anchor="ls")
+    mascot(img, "normal", W - X - 175, 640 - 168, 165)
     foot(d)
     return img
 
@@ -254,6 +266,7 @@ def twist(spec, date, page, total):
         print(f"WARNING overflow page {page}: {y}", file=sys.stderr)
     if spec.get("note"):
         d.text((X, H - 150), spec["note"], font=font("Sans", "Bold", 30), fill=sub, anchor="ls")
+    mascot(img, "surprised", W - X - 170, 200, 170)
     d.rectangle([X, H - 120, W - X, H - 119], fill=ink)
     d.text((X, H - 72), HANDLE, font=font("Sans", "Bold", 30), fill=ink, anchor="ls")
     d.text((W - X, H - 72), "오늘의 이슈, 사실만", font=font("Sans", "Medium", 30), fill=sub, anchor="rs")
@@ -291,6 +304,7 @@ def mirror(spec, date, page, total):
         y += 18
     if spec.get("next"):
         box_top = max(y + 30, H - 420)
+        mascot(img, "happy", W - X - 200, box_top - 175, 190)
         d.rectangle([X, box_top, W - X, H - 190], outline=INK, width=3)
         d.text((X + 30, box_top + 30), spec.get("next_label", "다음 체크포인트"), font=font("Sans", "Black", 34), fill=RED)
         ny = box_top + 90

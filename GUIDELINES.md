@@ -57,6 +57,10 @@
 - 정치 이슈: 훅과 반전이 한쪽 진영에 유리한 서사가 되면 안 된다. 절차·숫자·조문으로 훅을 만들고, 반전 카드는 "흔한 오해 vs 실제 조문"처럼 사실 확인용으로만 쓴다. versus 카드와 함께 쓸 때도 양측 분량은 같게.
 - 권장 순서(5~6장): 표지(인지충돌+호기심 갭) → 무슨 일이야 → 배경/원인 → (versus) → 반전 → 미러(답+다음 체크포인트).
 
+## 마스코트
+- 계정 마스코트는 '렌즈봇'(tools/mascot/lensbot_*.png). cardnews.py가 자동으로 넣는다: 표지 사진 오른쪽 아래(기본 표정), 반전 카드 오른쪽 위(놀란 표정), 마무리 카드 체크포인트 위(웃는 표정).
+- 표정을 새로 만들 때는 tools/mascot/mascot3d.py를 고쳐 같은 스타일을 유지한다.
+
 ## 제작
 1. `cd tools && npm i`
 2. spec.json 작성: 최상위 "date": "YYYY.MM.DD", 표지 1장(type cover, image+credit 또는 icon, label, lines 2~3줄·줄당 9자 안팎, sub) + 본문 4~6장. 형식은 tools/example_spec.json, tools/example_versus.json, tools/example_story.json(twist·mirror 포함) 참고. 마지막 카드 note에 출처.
