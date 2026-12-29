@@ -304,7 +304,7 @@ def mirror(spec, date, page, total):
         y += 18
     if spec.get("next"):
         box_top = max(y + 30, H - 420)
-        mascot(img, "happy", W - X - 200, box_top - 175, 190)
+        mascot(img, spec.get("mascot", "happy"), W - X - 200, box_top - 175, 190)
         d.rectangle([X, box_top, W - X, H - 190], outline=INK, width=3)
         d.text((X + 30, box_top + 30), spec.get("next_label", "다음 체크포인트"), font=font("Sans", "Black", 34), fill=RED)
         ny = box_top + 90
